@@ -223,6 +223,13 @@ p {
   font-size: 15px;
   line-height: 1.6;
 }
+.opening-subline {
+  max-width: 720px;
+  margin: 10px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
 .mobile-break {
   display: none;
 }
@@ -1365,6 +1372,8 @@ details p {
 }
 .table-container {
   margin-top: 24px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .results-table {
   border-collapse: collapse;
@@ -2085,6 +2094,11 @@ footer > span {
     line-height: 1.7;
     max-width: 340px;
     margin-inline: auto;
+  }
+  .opening-subline {
+    max-width: 340px;
+    font-size: 12px;
+    line-height: 1.65;
   }
   .opening-figure {
     margin-top: 25px;

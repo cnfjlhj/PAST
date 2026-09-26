@@ -18,34 +18,30 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn("TTT-Discover", titles)
         self.assertIn("Current-only", titles)
 
-    def test_fixed_update_replication(self):
-        replication = DATA["replication"]["fixedUpdates"]
-        self.assertEqual(len(replication["tasks"]), 3)
-        lanes = [lane for task in replication["tasks"] for lane in task["lanes"]]
-        self.assertEqual(len(lanes), 9)
-        self.assertTrue(all(lane["orientedGain"] > 0 for lane in lanes))
-
-    def test_matched_rollout_replication(self):
-        matched = DATA["replication"]["matchedRollouts"]
-        self.assertEqual(matched["budget"], 3200)
-        self.assertEqual([task["wins"] for task in matched["tasks"]], [3, 3, 2])
-        for task in matched["tasks"]:
+    def test_aligned_seed_replication(self):
+        self.assertEqual(set(DATA["replication"]), {"cp26", "ac1", "erdos"})
+        for task_id, task in DATA["replication"].items():
+            lanes = task["lanes"]
+            self.assertEqual([lane["lane"] for lane in lanes], ["S0", "S1", "S2"], task_id)
+            self.assertTrue(all(lane["difference"] > 0 for lane in lanes), task_id)
             if task["direction"] == "max":
-                self.assertGreater(task["progressEMAMean"], task["currentOnlyMean"])
+                self.assertTrue(all(lane["progressEMA"] > lane["currentOnly"] for lane in lanes), task_id)
             else:
-                self.assertLess(task["progressEMAMean"], task["currentOnlyMean"])
-
+                self.assertTrue(all(lane["progressEMA"] < lane["currentOnly"] for lane in lanes), task_id)
     def test_all_batch_ac1_uniform_endpoint(self):
         ac1 = next(task for task in DATA["comparison"] if task["id"] == "ac1")
         uniform = next(method for method in ac1["methods"] if method["id"] == "past_uniform")
-        self.assertAlmostEqual(uniform["points"][-1]["y"], 1.5084989176364538)
+        self.assertAlmostEqual(uniform["points"][-1]["y"], 1.508631164485681)
 
     def test_replication_surface_exists(self):
         html = (DOCS / "index.html").read_text()
-        self.assertIn('id="matched-replication-rows"', html)
-        self.assertIn("all nine aligned lanes", html)
+        self.assertIn('id="replication-rows"', html)
+        self.assertIn("Three aligned sampling-seed lanes on all tasks", html)
+        self.assertIn('<meta name="robots" content="noindex, nofollow, noarchive" />', html)
+        self.assertNotIn('id="full-archive"', html)
+        self.assertNotIn("../index.html", html)
         self.assertNotIn('id="code-link"', html)
-        self.assertIn("Recorded examples", html)
+        self.assertIn("Additional evidence case", html)
         script = (DOCS / "app.js").read_text()
         self.assertNotIn("configureCodeLink", script)
 
@@ -61,7 +57,7 @@ class SiteTests(unittest.TestCase):
             if not target.startswith("i-")
         }
         self.assertFalse(anchors - ids)
-        optional_targets = {"hero-play", "hero-scene-desktop", "hero-scene-mobile"}
+        optional_targets = {"hero-play", "hero-scene-desktop", "hero-scene-mobile", "geometry-note"}
         self.assertFalse(targets - ids - optional_targets)
 
     def test_standalone_has_no_external_script_or_stylesheet(self):

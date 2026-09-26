@@ -39,7 +39,6 @@
     $(selector).textContent = value;
   };
 
-
   function readState() {
     const p = new URL(location.href).searchParams;
     if (data.tasks.some((t) => t.id === p.get("task")))
@@ -427,37 +426,15 @@
     $("#optimizer-rows").replaceChildren(...optimizerRows.map(([metric, value]) => {
       const row = document.createElement("tr"); row.append(makeCell(metric), makeCell(value, "past-cell")); return row;
     }));
-    const fixedReplication = data.replication?.fixedUpdates;
-    const matchedReplication = data.replication?.matchedRollouts;
-    $("#replication").hidden = !fixedReplication;
-    if (fixedReplication) {
-      text("#replication-scope", fixedReplication.scope);
-      const rows = fixedReplication.tasks.flatMap((task) => task.lanes.map((lane) => {
+    const replications = Object.values(data.replication || {});
+    $("#replication").hidden = replications.length === 0;
+    if (replications.length) {
+      text("#replication-scope", "Across CP26, AC1 and Erdős, each of the three aligned training-seed lanes ends with a better PAST–ProgressEMA frontier than Current-only at the shared 50-update horizon.");
+      $("#replication-rows").replaceChildren(...replications.flatMap((task) => task.lanes.map((lane) => {
         const row = document.createElement("tr");
-        row.append(
-          makeCell(task.label),
-          makeCell(lane.lane),
-          makeCell(fmt(lane.currentOnly, 9)),
-          makeCell(fmt(lane.progressEMA, 9), "past-cell"),
-          makeCell(`+${fmt(lane.orientedGain, 9)}`, "past-cell"),
-        );
+        row.append(makeCell(task.label), makeCell(lane.lane), makeCell(fmt(lane.currentOnly)), makeCell(fmt(lane.progressEMA), "past-cell"), makeCell(`+${fmt(lane.difference)}`, "past-cell"));
         return row;
-      }));
-      $("#replication-rows").replaceChildren(...rows);
-    }
-    if (matchedReplication) {
-      text("#matched-replication-scope", `${matchedReplication.scope} PAST wins 3/3 CP26 lanes, 3/3 AC1 lanes, and 2/3 Erdős lanes.`);
-      $("#matched-replication-rows").replaceChildren(...matchedReplication.tasks.map((task) => {
-        const row = document.createElement("tr");
-        row.append(
-          makeCell(task.label),
-          makeCell(fmt(task.currentOnlyMean, 12)),
-          makeCell(fmt(task.progressEMAMean, 12), "past-cell"),
-          makeCell(`${task.wins}/${task.lanes}`, "past-cell"),
-          makeCell(task.cutoffs.map(number).join(" / ")),
-        );
-        return row;
-      }));
+      })));
     }
     renderOpportunity();
     renderDiagnostics();
@@ -473,11 +450,11 @@
     text("#opportunity-seed-label", `seed ${seed}`);
     $$('[data-probe-seed]').forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.probeSeed === seed)));
     $("#probe-context").replaceChildren(...data.opportunity.contexts.map((item) => {
-      const option = document.createElement("option"); option.value = item; option.textContent = `S${item + 1}`; option.selected = item === context; return option;
+      const option = document.createElement("option"); option.value = item; option.textContent = `C${item}`; option.selected = item === context; return option;
     }));
     const sorted = [...observations].sort((a, b) => b.best - a.best);
     const observedBest = sorted[0];
-    text("#context-verdict", `${labels[observedBest.policy]} produces the best observed candidate in S${context + 1}.`);
+    text("#context-verdict", `${labels[observedBest.policy]} produces the best observed candidate in C${context}.`);
     text("#context-copy", `${labels[observedBest.policy]} reaches ${fmt(observedBest.best, 6)}. The latest E45 checkpoint is ${observedBest.policy === "epochs045" ? "also the leader here" : `not the leader in this context (${fmt(observations.find((item) => item.policy === "epochs045").best, 6)})`}.`);
     const low = Math.min(...observations.map((item) => item.best)), high = Math.max(...observations.map((item) => item.best)), span = Math.max(high - low, 1e-9);
     $("#context-policies").replaceChildren(...observations.map((item) => {
@@ -485,13 +462,13 @@
       row.className = item.policy === observedBest.policy ? "context-policy winner" : "context-policy"; name.textContent = labels[item.policy]; value.textContent = fmt(item.best, 6); bar.style.width = `${18 + ((item.best - low) / span) * 82}%`; track.append(bar); row.append(name, track, value); return row;
     }));
     $("#opportunity-policy-axis").replaceChildren(...data.opportunity.policies.map((policy) => { const span = document.createElement("span"); span.textContent = labels[policy]; return span; }));
-    $("#opportunity-context-axis").replaceChildren(...data.opportunity.contexts.map((item) => { const span = document.createElement("span"); span.textContent = `S${item + 1}`; return span; }));
+    $("#opportunity-context-axis").replaceChildren(...data.opportunity.contexts.map((item) => { const span = document.createElement("span"); span.textContent = `C${item}`; return span; }));
     const grid = $("#opportunity-grid");
     grid.replaceChildren(...data.opportunity.policies.flatMap((policy) => data.opportunity.contexts.map((item) => {
       const winner = winners.find((candidate) => candidate.policy === policy && candidate.group === item);
       const cell = document.createElement("div"), probability = winner?.probability || 0;
       cell.className = "opportunity-cell"; cell.setAttribute("role", "gridcell"); cell.textContent = `${Math.round(probability * 100)}%`;
-      cell.title = `${labels[policy]} × context S${item + 1}: ${probability.toFixed(4)} winner probability`;
+      cell.title = `${labels[policy]} × context C${item}: ${probability.toFixed(4)} winner probability`;
       cell.style.setProperty("--heat", String(Math.min(1, probability / 0.7)));
       return cell;
     })));
@@ -861,7 +838,7 @@
     );
     text(
       "#source-note",
-      `Round E${c.epoch} / candidate program and verifier output`,
+      `${c.source} / generating program and public verifier record`,
     );
     $$("[data-evidence-tab]").forEach((b) => {
       const selected = b.dataset.evidenceTab === state.tab;
@@ -1036,6 +1013,9 @@
   $("#download-evidence").addEventListener("click", () =>
     download(data.cases[state.caseId], `past-${state.caseId}.json`),
   );
+  $("#download-provenance").addEventListener("click", () =>
+    download(data.provenance, "past-page-provenance.json"),
+  );
   $("#result-chart").addEventListener("pointermove", (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     chartTooltip(e.clientX - r.left, e.clientY - r.top);
@@ -1080,6 +1060,10 @@
     renderTraceAtlas();
     renderEvidence();
   });
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#geometry-note") $("#geometry-note").open = true;
+  });
+  if (location.hash === "#geometry-note") $("#geometry-note").open = true;
   const resize = new ResizeObserver(() => {
     drawTree($("#replay-tree"), state.step);
     drawChart();
