@@ -429,7 +429,7 @@
     const replications = Object.values(data.replication || {});
     $("#replication").hidden = replications.length === 0;
     if (replications.length) {
-      text("#replication-scope", "Across CP26, AC1 and Erdős, each of the three aligned training-seed lanes ends with a better PAST–ProgressEMA frontier than Current-only at the shared 50-update horizon.");
+      text("#replication-scope", "At 50 updates, PAST–ProgressEMA found a better solution than Current-only in each of the nine task–seed pairs. These are individual runs, not a confidence interval or a comparison at equal rollout counts.");
       $("#replication-rows").replaceChildren(...replications.flatMap((task) => task.lanes.map((lane) => {
         const row = document.createElement("tr");
         row.append(makeCell(task.label), makeCell(lane.lane), makeCell(fmt(lane.currentOnly)), makeCell(fmt(lane.progressEMA), "past-cell"), makeCell(`+${fmt(lane.difference)}`, "past-cell"));

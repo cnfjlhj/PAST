@@ -1698,43 +1698,43 @@ footer > span {
   font-family: var(--mono);
   font-weight: 500;
 }
-.candidate-details .candidate-audit {
+.candidate-details .candidate-explanation {
   border-bottom: 0;
   padding-bottom: 12px;
 }
-.candidate-audit {
+.candidate-explanation {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.85fr);
   gap: 48px;
   padding-block: 24px;
   align-items: start;
 }
-.candidate-audit h3 {
+.candidate-explanation h3 {
   font-size: 22px;
   margin: 12px 0;
 }
-.candidate-audit p:not(.eyebrow) {
+.candidate-explanation p:not(.eyebrow) {
   font-size: 13px;
   line-height: 1.8;
   margin-bottom: 12px;
 }
-.candidate-audit-facts {
+.candidate-explanation-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
   margin: 0;
   border-top: 1px solid var(--line);
 }
-.candidate-audit-facts div {
+.candidate-explanation-facts div {
   padding: 13px 8px;
   border-bottom: 1px solid var(--line);
 }
-.candidate-audit-facts dt {
+.candidate-explanation-facts dt {
   color: var(--muted);
   font-size: 10px;
   margin-bottom: 4px;
 }
-.candidate-audit-facts dd {
+.candidate-explanation-facts dd {
   margin: 0;
   font: 11px/1.5 var(--mono);
   color: var(--green);
@@ -1964,7 +1964,7 @@ footer > span {
   .strategy-arrow .icon {
     transform: rotate(90deg);
   }
-  .candidate-audit {
+  .candidate-explanation {
     grid-template-columns: 1fr;
     gap: 18px;
     padding-block: 24px;
@@ -1974,7 +1974,7 @@ footer > span {
   .strategy-families {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .candidate-audit-facts {
+  .candidate-explanation-facts {
     grid-template-columns: 1fr;
   }
 }
@@ -2749,10 +2749,18 @@ footer > span {
   }
 }
 
-/* Narrative hierarchy: core claim and results stay open; audit layers fold away. */
+/* Keep the main comparison visible; details expand on demand. */
 .narrative-opening { min-height: 620px; display: grid; align-items: center; border-bottom: 1px solid var(--line); }
 .narrative-opening .opening-copy { padding-top: 80px; padding-bottom: 70px; }
 .opening-links { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 30px; }
+.narrative-opening .paper-authors { font-size: 1rem; line-height: 1.7; margin: 22px auto 0; text-wrap: balance; }
+@media(max-width: 540px) {
+  .narrative-opening .paper-authors { max-width: 320px; font-size: .92rem; }
+  .narrative-opening .opening-copy { padding: 56px 0 44px; }
+  .narrative-opening .opening-links { flex-direction: column; align-items: center; }
+}
+.narrative-opening .opening-links { gap: 12px 24px; justify-content: center; }
+.narrative-opening .opening-links a { max-width: 100%; white-space: normal; }
 .narrative-idea { padding-top: 96px; }
 .results-band > .section { padding-block: 106px; }
 .result-overview { margin: 34px 0 10px; overflow-x: auto; border: 1px solid var(--line); background: #fff; }
@@ -2815,3 +2823,34 @@ footer > span {
 .narrative-footer p { text-align: left; }
 .research-detail > summary { padding-inline: 0; }
 }
+
+/* Interactive policy genealogy and resources */
+.masthead { display:grid; grid-template-columns:1.03fr 1fr; align-items:center; gap:5%; padding:68px 0; }
+.narrative-opening .masthead .opening-copy { text-align:left; padding:0; max-width:none; }
+.masthead .opening-subline,.masthead .subtitle,.masthead .paper-authors { margin-inline:0; text-align:left; }
+.masthead .opening-subline { font-size:17px; margin-top:22px; }
+.masthead .paper-authors { color:var(--ink); font-weight:550; }
+.masthead sup { color:var(--green-dark); font-size:0.72em; }
+.affiliations { color:var(--muted); font-size:12px; margin:9px 0 0; line-height:1.75; }
+.narrative-opening .masthead .opening-links { justify-content:start; align-items:center; flex-direction:row; gap:12px 18px; margin-top:24px; }
+.masthead .opening-links a:first-child { padding:10px 16px; color:white; background:var(--green-dark); border-radius:6px; }
+.lineage { min-width:0; margin:0; padding:24px; background:#f3f8f6; border:1px solid #dceae5; border-radius:18px; text-align:left; }
+.tree-top,.tree-legend,.scrub,.actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tree-top {justify-content:space-between;}
+.tree-top button,.actions > * {background:transparent;border:1px solid var(--line);padding:7px 12px;font-size:13px;color:var(--green-dark);font-weight:600;border-radius:6px;}
+.tree-top button {border:0;padding:6px 9px}
+.tree-top button[aria-pressed=true],.actions > :hover {background:var(--green);color:#fff;}
+#tree-art {width:100%;height:auto;display:block;margin-block:16px;overflow:visible}
+.tree-legend {font-size:12px;color:var(--muted);gap:4px 14px;}
+.tree-legend :first-child {color:var(--green-dark)} .tree-legend :nth-child(2) {color:#ae412f} .tree-legend :last-child{margin-left:auto}
+.scrub {font:13px var(--mono);border-top:1px solid #d1e0da;padding-top:18px;margin-top:16px;}
+.scrub input {flex:1;min-width:80px;accent-color:var(--green);cursor:pointer}
+#tree-caption {margin-top:10px;line-height:1.5;min-height:3em;color:#354943;font-size:14px;}
+.library {border-top:1px solid var(--line)} .library h3 {margin:42px 0 10px;font-size:21px} .library p {max-width:78ch;color:var(--muted)}
+.shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.shelf a {padding:24px;background:var(--wash);border-radius:10px;display:grid;gap:6px;color:var(--green-dark);align-content:start;}
+.shelf a:hover {background:#e8f4f0;} .shelf span {font-size:15px;color:var(--muted)}
+.actions {margin-top:18px} #bibtex {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wash);padding:16px;font:13px/1.7 var(--mono);border-radius:8px;}
+@media(max-width:950px){.masthead{grid-template-columns:1fr;gap:32px;padding:36px 0;max-width:640px}.masthead .paper-authors{max-width:none;margin-left:0}.lineage{padding:18px}.masthead .opening-subline{font-size:16px}}
+@media(max-width:600px){.shelf{grid-template-columns:1fr}.masthead .opening-copy > .eyebrow{font-size:10px}.tree-legend :last-child{margin-left:0}.tree-top .eyebrow{font-size:10px}.tree-top button{padding:5px 6px}.lineage{padding:15px}.masthead .paper-authors{font-size:14px}.masthead .affiliations{font-size:12px}.narrative-opening .masthead .opening-links{gap:10px 16px}}
+@media(max-width:950px){.narrative-opening {padding-top:0;padding-bottom:0}.masthead .opening-copy > .eyebrow{margin-top:0}}
