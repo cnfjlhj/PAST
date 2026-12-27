@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use PAST, please cite the paper below."
+title: "PAST: Policy-Archive Search at Test Time"
+type: software
+authors:
+  - family-names: Lu
+    given-names: Haijian
+  - family-names: Zeng
+    given-names: Yuanhao
+  - family-names: Wu
+    given-names: Kai
+  - family-names: Wang
+    given-names: Wei
+  - family-names: Liu
+    given-names: Jing
+repository-code: "https://github.com/cnfjlhj/PAST"
+url: "https://cnfjlhj.github.io/PAST/"
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Reusing Trainable States, Not Just Solutions: Policy-Archive Search at Test Time for Automated Discovery"
+  authors:
+    - family-names: Lu
+      given-names: Haijian
+    - family-names: Zeng
+      given-names: Yuanhao
+    - family-names: Wu
+      given-names: Kai
+    - family-names: Wang
+      given-names: Wei
+    - family-names: Liu
+      given-names: Jing
+  year: 2027
+  collection-title: "International Conference on Learning Representations"
+  conference:
+    name: "International Conference on Learning Representations"
+  url: "https://cnfjlhj.github.io/PAST/"
