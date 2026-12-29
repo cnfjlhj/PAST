@@ -4,29 +4,33 @@
 
 Haijian Lu · Yuanhao Zeng · Kai Wu · Wei Wang (corresponding author) · Jing Liu
 
-[Project page](https://cnfjlhj.github.io/PAST/) · [Two-minute overview](https://cnfjlhj.github.io/PAST/#video-overview) · [CPU example](#try-the-selector-on-cpu) · [Quick start](#quick-start) · [Citation](#citation)
+[Project page](https://cnfjlhj.github.io/PAST/) · [Two-minute overview](https://cnfjlhj.github.io/PAST/#video-overview) · [Results](https://cnfjlhj.github.io/PAST/#results) · [CPU example](#try-the-selector-on-cpu) · [Quick start](#quick-start) · [Citation](#citation)
 
-PAST extends test-time training with a **Policy Archive**. Instead of always updating the latest trainable state, it can restore an earlier LoRA adapter together with its optimizer state, pair it with the current **Solution Archive**, collect fresh on-policy rollouts, and append the resulting child policy to the archive.
+**What if we could show an earlier policy the solutions we found after we stopped training it?**
 
-The repository contains the PAST runtime, Current-only and UG-TTT comparison paths, mathematical discovery tasks, CUDA and Ascend launchers, tests, and the interactive project page.
+Suppose a search has just found a better way to pack 26 circles into a square. We want to keep that arrangement. We might also want to try an earlier policy that was exploring a different part of the problem.
+
+PAST keeps the two choices separate. The **Solution Archive** holds the solutions available now. The **Policy Archive** lets us restore an earlier LoRA adapter and its optimizer state. The restored policy sees the updated solution context, generates fresh attempts, and learns from those attempts.
+
+- **To see the choice in code**, run the [CPU example](#try-the-selector-on-cpu). The higher-scoring child and the policy chosen for training are different.
+- **To compare runs**, open the [interactive results](https://cnfjlhj.github.io/PAST/#results). A historical revisit costs another batch, so matching the number of updates and matching the number of rollouts answer different questions.
+- **To run training**, follow the [CUDA setup](#cuda-runtime) or the [Ascend guide](NPU_SETUP.md), then check the task's sampling budget.
 
 ## Method
 
-A PAST round follows four steps:
+1. Evaluate the candidates and merge useful ones into the Solution Archive.
+2. Choose a training parent from the Policy Archive. ProgressEMA uses both the rewards a policy achieved and the progress observed when its children were evaluated.
+3. When revisiting an older parent, restore its adapter and optimizer and collect a fresh on-policy batch against the current solutions.
+4. Train the selected parent and save the result as a new child. The parent remains available for later rounds.
 
-1. **Evaluate:** verify generated candidates and merge useful solutions into the current Solution Archive.
-2. **Select:** choose an eligible policy state from the Policy Archive.
-3. **Continue:** restore the selected adapter and optimizer state, then collect fresh rollouts under the current solution context.
-4. **Append:** train the selected state and store the resulting child policy.
+Selecting the latest state every time recovers Current-only continuation.
 
-The latest state remains eligible, so selecting it at every round recovers Current-only continuation.
-
-Set the method with:
+Choose one method per run. The first line below selects PAST.
 
 ```bash
 export NANODISCOVER_METHOD=past          # PAST
-export NANODISCOVER_METHOD=current_only  # latest-state continuation
-export NANODISCOVER_METHOD=ug_ttt        # ensemble comparison
+# export NANODISCOVER_METHOD=current_only  # latest-state continuation
+# export NANODISCOVER_METHOD=ug_ttt        # ensemble comparison
 ```
 
 The paper configuration uses ProgressEMA:
@@ -109,14 +113,14 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 ```
 
-Install the bundled Ray Data LLM patch:
+The next command replaces a file in the active Ray installation. Apply the [bundled patch](patches/README.md) only inside the dedicated environment above.
 
 ```bash
 cp patches/vllm_engine_stage.py \
   "$(python -c 'import os, ray; print(os.path.dirname(ray.__file__))')/llm/_internal/batch/stages/vllm_engine_stage.py"
 ```
 
-Each task uses a separate evaluator environment. For CP26:
+Candidate evaluation runs model-generated Python. Use isolated, disposable workers without credentials or private data. The separate evaluator environments below manage dependencies only. For CP26, run the following commands.
 
 ```bash
 uv venv --python 3.12 .venv-eval-cp26
@@ -133,7 +137,7 @@ Ascend requires a vendor-compatible CANN, PyTorch, `torch_npu`, Ray, DeepSpeed, 
 
 ## Quick start
 
-A minimal CUDA CP26 run uses the single-node smoke launcher:
+After installation, run the CP26 smoke test on a compatible CUDA node. It requests one epoch with one seed and two rollouts to check the training path.
 
 ```bash
 source .venv/bin/activate
@@ -151,7 +155,9 @@ export NANODISCOVER_PAST_EMA_ETA=0.95
 bash tasks/circle_packing/launchers/single_node/run_smoke.sh
 ```
 
-For a full configured run, replace `run_smoke.sh` with `run_all.sh`. Check the budget before running it. The [CP26 four-H100 preset](tasks/circle_packing/launchers/configs/qwen3_8b_4xH100.sh) sets 8 seeds per epoch and 64 rollouts per seed. These hardware defaults should be adjusted for a matched-budget comparison. AC1 and Erdős provide the same launcher structure under their task directories. Hardware presets live in each task's `launchers/configs/` directory.
+For a full run, inspect the preset before switching to `run_all.sh`. The [four-H100 CP26 preset](tasks/circle_packing/launchers/configs/qwen3_8b_4xH100.sh) sets 8 seeds × 64 rollouts each, or **512 rollouts per direct batch**. The paper uses 8 × 8, or **64**. A historical revisit adds a fresh batch. Check the effective settings after the launcher loads its preset.
+
+Launcher guides are available for [CP26](tasks/circle_packing/launchers/README.md), [AC1](tasks/ac1/launchers/README.md), and [Erdős](tasks/erdos/launchers/README.md).
 
 Run artifacts are written below `NANODISCOVER_LOG_ROOT`. Set `NANODISCOVER_RESUME_DIR` to continue an existing run.
 
